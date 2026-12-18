@@ -1,0 +1,123 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<div class="moto-dealer">
+	{% include "motoxtra/www/dealer/_portal_nav.html" %}
+
+	<div class="panel">
+		<div class="panel-head">
+			<div>
+				<h2>👥 {{ _("আমার কাস্টমার তালিকা (শুধুমাত্র এই ডিলার পয়েন্ট)") }}</h2>
+				<div class="muted" style="font-size:12px;">{{ _("অন্য কোনো ডিলার আপনার তৈরি করা কাস্টমার দেখতে পারবে না") }}</div>
+			</div>
+			<div style="display:flex; gap:8px; flex-wrap:wrap;">
+				<input id="cust-q" class="form-control" style="width:220px; height:34px;" placeholder="{{ _('নাম বা মোবাইল খুঁজুন...') }}">
+				<button type="button" class="dp-btn primary" id="btn-new-cust">+ {{ _("নতুন কাস্টমার") }}</button>
+			</div>
+		</div>
+
+		<div class="table-wrap">
+			<table class="moto-table" id="cust-table">
+				<thead>
+					<tr>
+						<th>{{ _("কাস্টমার নাম") }}</th>
+						<th>{{ _("মোবাইল") }}</th>
+						<th>{{ _("ঠিকানা") }}</th>
+						<th>{{ _("মোট বিল") }}</th>
+						<th>{{ _("কেনার পরিমাণ") }}</th>
+						<th>{{ _("বাকি (Due)") }}</th>
+						<th></th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+	</div>
+
+	<div id="cust-modal" class="dp-modal-bg" style="display:none;">
+		<div class="dp-modal-card">
+			<div class="panel-head">
+				<h3>+ {{ _("নতুন কাস্টমার তৈরি করুন") }}</h3>
+				<button type="button" class="dp-btn sm" id="btn-close-cm">✕</button>
+			</div>
+			<div class="form-row">
+				<label>{{ _("কাস্টমারের নাম") }} *</label>
+				<input id="cm-name" class="form-control" placeholder="যেমন: মো: রফিকুল ইসলাম">
+			</div>
+			<div class="dp-form-grid">
+				<div class="form-row">
+					<label>{{ _("মোবাইল নম্বর") }}</label>
+					<input id="cm-mobile" class="form-control" placeholder="017XXXXXXXX">
+				</div>
+				<div class="form-row">
+					<label>{{ _("NID / নোট") }}</label>
+					<input id="cm-nid" class="form-control" placeholder="ঐচ্ছিক">
+				</div>
+			</div>
+			<div class="form-row">
+				<label>{{ _("ঠিকানা") }}</label>
+				<input id="cm-addr" class="form-control" placeholder="থানা, জেলা">
+			</div>
+			<div style="display:flex; justify-content:flex-end; gap:8px; margin-top:14px;">
+				<button type="button" class="dp-btn" id="btn-cancel-cm">{{ _("বাতিল") }}</button>
+				<button type="button" class="dp-btn primary" id="btn-save-cm">💾 {{ _("সেভ করুন") }}</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<script>
+frappe.ready(() => {
+	const money = (n) => "৳ " + Math.round(Number(n || 0)).toLocaleString("en-IN");
+	const loadCustomers = () => {
+		frappe.call({
+			method: "motoxtra.api.dealer_portal.list_dealer_customers",
+			args: window.motoDealerArgs({ q: document.getElementById("cust-q").value }),
+			callback(r) {
+				const rows = r.message || [];
+				document.querySelector("#cust-table tbody").innerHTML = rows.map(c => `
+					<tr>
+						<td><b>${frappe.utils.escape_html(c.customer_name || c.name)}</b></td>
+						<td>${frappe.utils.escape_html(c.mobile_no || "-")}</td>
+						<td>${frappe.utils.escape_html(c.primary_address || "-")}</td>
+						<td><span class="dp-badge blue">${c.sales_count || 0}</span></td>
+						<td>${money(c.total_bought)}</td>
+						<td>${Number(c.total_due || 0) > 0 ? `<span class="dp-badge red">${money(c.total_due)}</span>` : `<span class="dp-badge green">৳ 0</span>`}</td>
+						<td><a class="dp-btn sm" href="/dealer/sell?customer=${encodeURIComponent(c.name)}${window.MOTO_DP.is_admin && window.MOTO_DP.dealer_point ? "&dealer_point=" + encodeURIComponent(window.MOTO_DP.dealer_point) : ""}">+ বিক্রি</a></td>
+					</tr>`).join("") || `<tr><td colspan="7" class="muted">কোনো কাস্টমার পাওয়া যায়নি। '+ নতুন কাস্টমার' বাটনে ক্লিক করে তৈরি করুন।</td></tr>`;
+			}
+		});
+	};
+
+	document.getElementById("cust-q").addEventListener("input", () => setTimeout(loadCustomers, 200));
+	const toggleModal = (show) => { document.getElementById("cust-modal").style.display = show ? "flex" : "none"; };
+	document.getElementById("btn-new-cust").onclick = () => toggleModal(true);
+	document.getElementById("btn-close-cm").onclick = () => toggleModal(false);
+	document.getElementById("btn-cancel-cm").onclick = () => toggleModal(false);
+
+	document.getElementById("btn-save-cm").onclick = () => {
+		frappe.call({
+			method: "motoxtra.api.dealer_portal.create_dealer_customer",
+			args: window.motoDealerArgs({
+				customer_name: document.getElementById("cm-name").value,
+				mobile: document.getElementById("cm-mobile").value,
+				address: document.getElementById("cm-addr").value,
+				nid_or_note: document.getElementById("cm-nid").value,
+			}),
+			freeze: true,
+			callback(r) {
+				if (r.message && r.message.name) {
+					toggleModal(false);
+					document.getElementById("cm-name").value = "";
+					document.getElementById("cm-mobile").value = "";
+					document.getElementById("cm-addr").value = "";
+					frappe.show_alert({ message: "কাস্টমার সেভ হয়েছে!", indicator: "green" });
+					loadCustomers();
+				}
+			}
+		});
+	};
+
+	loadCustomers();
+});
+</script>
+{% endblock %}

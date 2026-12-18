@@ -1,0 +1,201 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<div class="moto-dealer">
+	{% include "motoxtra/www/dealer/_portal_nav.html" %}
+
+	<div class="dp-grid-asym">
+		<div class="panel">
+			<div class="panel-head">
+				<h2>🔧 {{ _("সার্ভিস এন্ট্রি ফরম (এই ডিলার পয়েন্ট)") }}</h2>
+			</div>
+
+			<div class="dp-form-grid">
+				<div class="form-row">
+					<label>{{ _("Chassis No") }}</label>
+					<input id="srv-chassis" class="form-control" placeholder="যেমন: GPX165R-SPD-260101">
+				</div>
+				<div class="form-row">
+					<label>{{ _("বাইক মডেল") }}</label>
+					<select id="srv-model" class="form-control"></select>
+				</div>
+				<div class="form-row">
+					<label>{{ _("সার্ভিস ধরন") }}</label>
+					<select id="srv-type" class="form-control">
+						<option>Paid Service</option>
+						<option>Free Service</option>
+						<option>Accidental</option>
+					</select>
+				</div>
+				<div class="form-row">
+					<label>{{ _("মাইলেজ (KM)") }}</label>
+					<input id="srv-km" type="number" class="form-control" value="2000">
+				</div>
+			</div>
+
+			<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; margin-bottom:12px;">
+				<label style="display:flex; align-items:center; gap:8px; font-weight:700; font-size:12.5px; cursor:pointer; margin-bottom:8px;">
+					<input type="checkbox" id="srv-resold"> {{ _("গাড়ি বিক্রি হস্তান্তর হয়েছে / ২য় মালিক (Resold Bike)") }}
+				</label>
+				<div class="dp-form-grid">
+					<div class="form-row" style="margin:0;">
+						<label>{{ _("বর্তমান ক্রেতা / রাইডারের নাম") }} *</label>
+						<input id="srv-owner" class="form-control" placeholder="ক্রেতার নাম লিখুন">
+					</div>
+					<div class="form-row" style="margin:0;">
+						<label>{{ _("মোবাইল") }}</label>
+						<input id="srv-mob" class="form-control" placeholder="017XXXXXXXX">
+					</div>
+					<div class="form-row" style="margin:0;">
+						<label>{{ _("সার্ভিস চার্জ / Labor (৳)") }}</label>
+						<input id="srv-labor" type="number" class="form-control" value="500">
+					</div>
+				</div>
+			</div>
+
+			<div id="srv-cat-box" style="margin-bottom:10px;"></div>
+
+			<button type="button" class="dp-btn primary" id="btn-save-srv" style="width:100%; justify-content:center; padding:10px;">
+				✅ {{ _("সার্ভিস জব কার্ড সেভ করুন") }}
+			</button>
+		</div>
+
+		<div class="panel">
+			<div class="panel-head">
+				<h2>📋 {{ _("আমার ডিলার পয়েন্টের সার্ভিস লিস্ট") }}</h2>
+			</div>
+			<div class="table-wrap">
+				<table class="moto-table" id="srv-list">
+					<thead>
+						<tr>
+							<th>{{ _("Job No / তারিখ") }}</th>
+							<th>{{ _("মডেল / Chassis") }}</th>
+							<th>{{ _("বর্তমান ও মূল ক্রেতা") }}</th>
+							<th>{{ _("ধরন / বিল") }}</th>
+							<th>{{ _("অবস্থা") }}</th>
+						</tr>
+					</thead>
+					<tbody></tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+</div>
+
+<script>
+frappe.ready(() => {
+	const money = (n) => "৳ " + Math.round(Number(n || 0)).toLocaleString("en-IN");
+	let catalogParts = [];
+
+	const loadModels = () => {
+		frappe.call({
+			method: "motoxtra.api.dealer_portal.catalog",
+			args: window.motoDealerArgs({ item_group: "Motorcycles" }),
+			callback(r) {
+				document.getElementById("srv-model").innerHTML = `<option value="">-- মডেল বাছাই করুন --</option>` + (r.message || []).map(m =>
+					`<option value="${frappe.utils.escape_html(m.name)}">${frappe.utils.escape_html(m.item_name)}</option>`
+				).join("");
+			}
+		});
+	};
+
+	const loadModelCatalog = () => {
+		const vm = document.getElementById("srv-model").value;
+		const box = document.getElementById("srv-cat-box");
+		if (!vm) { box.innerHTML = ""; catalogParts = []; return; }
+		frappe.call({
+			method: "carxtra.carxtra.doctype.workshop_job_card.workshop_job_card.get_model_parts_catalog",
+			args: window.motoDealerArgs({ vehicle_item: vm }),
+			callback(r) {
+				const res = r.message || {};
+				catalogParts = res.parts || [];
+				if (!catalogParts.length) { box.innerHTML = `<div class="muted" style="font-size:12px;">এই মডেলের ক্যাটালগ নেই।</div>`; return; }
+				box.innerHTML = `
+					<div style="font-size:12px; font-weight:700; color:#0f766e; margin-bottom:6px;">📖 ${frappe.utils.escape_html(res.vehicle_model || vm)} মডেলের পার্টস ক্যাটালগ (প্রয়োজনীয়গুলো টিক দিন):</div>
+					<div style="max-height:200px; overflow:auto; border:1px solid #e2e8f0; border-radius:8px;">
+						<table class="moto-table">
+							<tbody>
+								${catalogParts.map((p, i) => `
+									<tr>
+										<td style="width:28px;"><input type="checkbox" class="srv-cat-chk" data-idx="${i}" ${p.is_periodic_default ? "checked" : ""}></td>
+										<td><b>${frappe.utils.escape_html(p.part_name)}</b><br><small>${frappe.utils.escape_html(p.part_category)}</small></td>
+										<td>স্টক: ${p.dealer_stock_qty || 0}</td>
+										<td style="text-align:right;">${money(p.unit_rate)}</td>
+									</tr>`).join("")}
+							</tbody>
+						</table>
+					</div>`;
+			}
+		});
+	};
+
+	document.getElementById("srv-model").onchange = loadModelCatalog;
+	document.getElementById("srv-chassis").addEventListener("change", function() {
+		if (!this.value.trim()) return;
+		frappe.call({
+			method: "carxtra.carxtra.doctype.workshop_job_card.workshop_job_card.get_chassis_service_context",
+			args: { chassis_no: this.value.trim() },
+			callback(r) {
+				const c = r.message || {};
+				if (c.vehicle_item) {
+					document.getElementById("srv-model").value = c.vehicle_item;
+					loadModelCatalog();
+				}
+				if (c.registered_owner_name && !document.getElementById("srv-resold").checked) {
+					document.getElementById("srv-owner").value = c.registered_owner_name;
+					if (c.owner_mobile) document.getElementById("srv-mob").value = c.owner_mobile;
+				}
+			}
+		});
+	});
+
+	const loadJobs = () => {
+		frappe.call({
+			method: "motoxtra.api.dealer_portal.list_dealer_service_jobs",
+			args: window.motoDealerArgs({ limit: 40 }),
+			callback(r) {
+				document.querySelector("#srv-list tbody").innerHTML = (r.message || []).map(j => `
+					<tr>
+						<td><b>${frappe.utils.escape_html(j.name)}</b><br><small>${frappe.utils.escape_html(j.posting_date)}</small></td>
+						<td><b>${frappe.utils.escape_html(j.vehicle_model || "-")}</b><br><small>${frappe.utils.escape_html(j.chassis_no || "")}</small></td>
+						<td><b>${frappe.utils.escape_html(j.current_owner_name || j.customer || "-")}</b>${j.is_resold_vehicle ? `<br><span class="dp-badge amber">Resold (মূল: ${frappe.utils.escape_html(j.registered_owner || "-")})</span>` : ""}</td>
+						<td>${frappe.utils.escape_html(j.service_type)}<br><b>${money(j.grand_total)}</b></td>
+						<td><span class="dp-badge ${j.status === "Delivered" ? "green" : "blue"}">${frappe.utils.escape_html(j.status)}</span></td>
+					</tr>`).join("") || `<tr><td colspan="5" class="muted">কোনো সার্ভিস জব নেই</td></tr>`;
+			}
+		});
+	};
+
+	document.getElementById("btn-save-srv").onclick = () => {
+		const picked = [];
+		document.querySelectorAll(".srv-cat-chk:checked").forEach(ch => {
+			const p = catalogParts[parseInt(ch.dataset.idx, 10)];
+			if (p) picked.push({ item_code: p.item_code, qty: p.recommended_qty || 1, rate: p.unit_rate });
+		});
+		frappe.call({
+			method: "motoxtra.api.dealer_portal.create_dealer_service_job",
+			args: window.motoDealerArgs({
+				chassis_no: document.getElementById("srv-chassis").value,
+				vehicle_item: document.getElementById("srv-model").value,
+				current_mileage: document.getElementById("srv-km").value,
+				service_type: document.getElementById("srv-type").value,
+				is_resold_vehicle: document.getElementById("srv-resold").checked ? 1 : 0,
+				current_owner_name: document.getElementById("srv-owner").value,
+				current_owner_mobile: document.getElementById("srv-mob").value,
+				labor_charge: document.getElementById("srv-labor").value,
+				parts: JSON.stringify(picked),
+			}),
+			freeze: true,
+			callback(r) {
+				if (r.message && r.message.name) {
+					frappe.show_alert({ message: `সার্ভিস এন্ট্রি সম্পন্ন: ${r.message.name}`, indicator: "green" });
+					loadJobs();
+				}
+			}
+		});
+	};
+
+	loadModels();
+	loadJobs();
+});
+</script>
+{% endblock %}

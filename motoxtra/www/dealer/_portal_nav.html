@@ -1,0 +1,71 @@
+<link rel="stylesheet" href="/assets/motoxtra/css/dealer_portal.css?v=20261216">
+{% set dp_q = ("?dealer_point=" + (dealer_point | urlencode)) if (is_admin and dealer_point) else "" %}
+<header class="dp-shell-hdr">
+	<div class="dp-hdr-top">
+		<div class="dp-brand-area">
+			<div class="dp-brand-logo">🏢</div>
+			<div>
+				<h1 class="dp-point-title">{{ point_name or customer_name or _("Dealer Point Portal") }}</h1>
+				<div class="dp-point-sub">
+					<span>{{ city_district or _("Authorized Dealer") }}</span>
+					{% if warehouse %}<span>· Store: <b>{{ warehouse }}</b></span>{% endif %}
+					<span class="dp-iso-pill">🔒 Isolated Account · {{ frappe.session.user }}</span>
+				</div>
+			</div>
+		</div>
+		<div class="dp-hdr-right">
+			{% if is_admin and all_dealer_points %}
+			<select id="dp-admin-switcher" class="dp-admin-select" title="Switch Dealer Point Preview (Admin Only)">
+				{% for pt in all_dealer_points %}
+				<option value="{{ pt.name }}" {{ 'selected' if pt.name == dealer_point else '' }}>
+					🏪 {{ pt.point_name }} ({{ pt.city_district or '' }})
+				</option>
+				{% endfor %}
+			</select>
+			{% endif %}
+			<a class="dp-hdr-btn cta" href="/dealer/sell{{ dp_q }}">+ {{ _("নতুন বিক্রি (POS)") }}</a>
+			<a class="dp-hdr-btn" href="/dealer/purchases{{ dp_q }}">+ {{ _("লোকাল পারচেজ") }}</a>
+			<button type="button" id="dp-logout-btn" class="dp-hdr-btn">{{ _("Logout") }}</button>
+		</div>
+	</div>
+	<nav class="dp-nav-pills">
+		<a class="dp-nav-pill {{ 'active' if active_tab == 'home' else '' }}" href="/dealer{{ dp_q }}">🏠 {{ _("ড্যাশবোর্ড") }}</a>
+		<a class="dp-nav-pill {{ 'active' if active_tab == 'customers' else '' }}" href="/dealer/customers{{ dp_q }}">👥 {{ _("আমার কাস্টমার") }}</a>
+		<a class="dp-nav-pill {{ 'active' if active_tab == 'sell' else '' }}" href="/dealer/sell{{ dp_q }}">🛒 {{ _("বিক্রি / POS") }}</a>
+		<a class="dp-nav-pill {{ 'active' if active_tab == 'inventory' else '' }}" href="/dealer/inventory{{ dp_q }}">📦 {{ _("পার্টস ও বাইক স্টক") }}</a>
+		<a class="dp-nav-pill {{ 'active' if active_tab == 'purchases' else '' }}" href="/dealer/purchases{{ dp_q }}">🛍 {{ _("লোকাল পারচেজ") }}</a>
+		<a class="dp-nav-pill {{ 'active' if active_tab == 'services' else '' }}" href="/dealer/services{{ dp_q }}">🔧 {{ _("সার্ভিস এন্ট্রি") }}</a>
+		<a class="dp-nav-pill {{ 'active' if active_tab == 'orders' else '' }}" href="/dealer/orders{{ dp_q }}">🚚 {{ _("কোম্পানি অর্ডার") }}</a>
+		<a class="dp-nav-pill {{ 'active' if active_tab == 'invoices' else '' }}" href="/dealer/invoices{{ dp_q }}">💳 {{ _("হিসাব ও বকেয়া") }}</a>
+	</nav>
+</header>
+<script>
+window.MOTO_DP = {{ moto_dp_json or "{}" }};
+window.motoDealerArgs = function(extra) {
+	const out = Object.assign({}, extra || {});
+	if (window.MOTO_DP && window.MOTO_DP.is_admin && window.MOTO_DP.dealer_point) {
+		out.dealer_point = window.MOTO_DP.dealer_point;
+	}
+	return out;
+};
+document.addEventListener("DOMContentLoaded", () => {
+	const sel = document.getElementById("dp-admin-switcher");
+	if (sel) {
+		sel.addEventListener("change", () => {
+			const u = new URL(window.location.href);
+			u.searchParams.set("dealer_point", sel.value);
+			window.location.href = u.toString();
+		});
+	}
+	const logoutBtn = document.getElementById("dp-logout-btn");
+	if (logoutBtn) {
+		logoutBtn.addEventListener("click", () => {
+			frappe.call({
+				method: "logout",
+				callback: () => { window.location.href = "/login"; },
+				error: () => { window.location.href = "/login"; }
+			});
+		});
+	}
+});
+</script>

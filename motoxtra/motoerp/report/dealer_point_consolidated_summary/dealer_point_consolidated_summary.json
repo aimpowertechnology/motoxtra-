@@ -1,0 +1,25 @@
+{
+ "add_total_row": 1,
+ "creation": "2026-12-16 22:08:00.000000",
+ "disable_prepared_report": 0,
+ "doctype": "Report",
+ "is_standard": "Yes",
+ "module": "MotoERP",
+ "name": "Dealer Point Consolidated Summary",
+ "owner": "Administrator",
+ "prepared_report": 0,
+ "ref_doctype": "Service Dealer Point",
+ "report_name": "Dealer Point Consolidated Summary",
+ "report_type": "Script Report",
+ "roles": [
+  {
+   "role": "System Manager"
+  },
+  {
+   "role": "Accounts Manager"
+  },
+  {
+   "role": "Sales Manager"
+  }
+ ]
+}

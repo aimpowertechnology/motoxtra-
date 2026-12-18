@@ -1,0 +1,76 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<div class="moto-dealer">
+	{% include "motoxtra/www/dealer/_portal_nav.html" %}
+
+	<section class="dp-kpi-grid">
+		<div class="dp-kpi">
+			<div class="dp-kpi-lbl">{{ _("কাস্টমার থেকে মোট বিক্রি") }}</div>
+			<div class="dp-kpi-val" id="acc-sales">…</div>
+		</div>
+		<div class="dp-kpi rose">
+			<div class="dp-kpi-lbl">{{ _("কাস্টমার বকেয়া (Receivable)") }}</div>
+			<div class="dp-kpi-val" id="acc-cust-due">…</div>
+		</div>
+		<div class="dp-kpi amber">
+			<div class="dp-kpi-lbl">{{ _("লোকাল সাপ্লায়ার বকেয়া (Payable)") }}</div>
+			<div class="dp-kpi-val" id="acc-sup-due">…</div>
+		</div>
+		<div class="dp-kpi teal">
+			<div class="dp-kpi-lbl">{{ _("কোম্পানি বকেয়া (Company Due)") }}</div>
+			<div class="dp-kpi-val" id="acc-comp-due">…</div>
+		</div>
+	</section>
+
+	<div class="panel">
+		<div class="panel-head">
+			<h2>🧾 {{ _("কোম্পানি ইনভয়েস (শুধুমাত্র এই ডিলারের ক্রয়)") }}</h2>
+		</div>
+		<div class="table-wrap">
+			<table class="moto-table" id="inv-table">
+				<thead>
+					<tr>
+						<th>{{ _("Invoice") }}</th>
+						<th>{{ _("Date") }}</th>
+						<th>{{ _("Status") }}</th>
+						<th>{{ _("Total") }}</th>
+						<th>{{ _("Due") }}</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+	</div>
+</div>
+
+<script>
+frappe.ready(() => {
+	const money = (n) => "৳ " + Math.round(Number(n || 0)).toLocaleString("en-IN");
+	frappe.call({
+		method: "motoxtra.api.dealer_portal.get_dashboard",
+		args: window.motoDealerArgs(),
+		callback(r) {
+			const d = r.message || {};
+			document.getElementById("acc-sales").textContent = money((d.retail_sales || {}).total);
+			document.getElementById("acc-cust-due").textContent = money((d.retail_sales || {}).due);
+			document.getElementById("acc-sup-due").textContent = money((d.local_purchase || {}).due);
+			document.getElementById("acc-comp-due").textContent = money((d.purchase || {}).balance_due);
+		}
+	});
+	frappe.call({
+		method: "motoxtra.api.dealer_portal.list_invoices",
+		args: window.motoDealerArgs({ limit: 50 }),
+		callback(r) {
+			document.querySelector("#inv-table tbody").innerHTML = (r.message || []).map(x => `
+				<tr>
+					<td><b>${frappe.utils.escape_html(x.name)}</b></td>
+					<td>${frappe.utils.escape_html(x.posting_date || "")}</td>
+					<td><span class="dp-badge ${x.status === "Paid" ? "green" : "amber"}">${frappe.utils.escape_html(x.status || "")}</span></td>
+					<td>${money(x.grand_total)}</td>
+					<td>${money(x.outstanding_amount)}</td>
+				</tr>`).join("") || `<tr><td colspan="5" class="muted">কোনো কোম্পানি ইনভয়েস নেই</td></tr>`;
+		}
+	});
+});
+</script>
+{% endblock %}

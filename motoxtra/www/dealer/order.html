@@ -1,0 +1,115 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<div class="moto-dealer">
+	{% include "motoxtra/www/dealer/_portal_nav.html" %}
+	<div class="panel">
+		<div class="panel-head">
+			<h2>🚚 {{ _("কোম্পানিতে নতুন অর্ডার (বাইক, হেলমেট বা পার্টস)") }}</h2>
+			<div style="display:flex;gap:8px;align-items:center;">
+				<button class="dp-btn primary" id="btn-submit-top">{{ _("কোম্পানিতে অর্ডার পাঠান") }}</button>
+				<a class="dp-btn" href="/dealer/orders">← {{ _("অর্ডার তালিকা") }}</a>
+			</div>
+		</div>
+		<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:12px;">
+			<div class="form-row" style="min-width:190px;margin:0;">
+				<label>{{ _("ডেলিভারি তারিখ") }}</label>
+				<input type="date" id="delivery_date" class="form-control">
+			</div>
+			<div class="form-row" style="min-width:220px;flex:1;margin:0;">
+				<label>{{ _("খুঁজুন (মডেল / পার্টস)") }}</label>
+				<input type="text" id="order-search" class="form-control" placeholder="নাম বা কোড লিখুন...">
+			</div>
+			<div class="form-row" style="min-width:180px;margin:0;">
+				<label>{{ _("ক্যাটাগরি") }}</label>
+				<select id="order-group" class="form-control">
+					<option value="">{{ _("সব ক্যাটাগরি") }}</option>
+					<option value="Motorcycles">Motorcycles</option>
+					<option value="Spare Parts">Spare Parts</option>
+					<option value="Consumables">Consumables</option>
+					<option value="Helmets">Helmets</option>
+					<option value="CKD Kits">CKD Kits</option>
+				</select>
+			</div>
+		</div>
+		<div class="table-wrap">
+			<table class="moto-table" id="catalog">
+				<thead>
+					<tr>
+						<th>{{ _("Item") }}</th>
+						<th>{{ _("Group") }}</th>
+						<th>{{ _("Rate") }}</th>
+						<th>{{ _("Qty") }}</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+		<button class="dp-btn primary" id="btn-submit" style="margin-top:12px;">{{ _("কোম্পানিতে অর্ডার পাঠান") }}</button>
+		<p class="muted" id="order-msg"></p>
+	</div>
+</div>
+<script>
+frappe.ready(() => {
+	document.getElementById("delivery_date").value = frappe.datetime.get_today();
+	const qtyMap = {};
+	let allItems = [];
+	const drawRows = () => {
+		const q = (document.getElementById("order-search").value || "").trim().toLowerCase();
+		const grp = document.getElementById("order-group").value;
+		const filtered = allItems.filter(it => {
+			if (grp && it.item_group !== grp) return false;
+			if (q && !(it.item_name || "").toLowerCase().includes(q) && !(it.name || "").toLowerCase().includes(q)) return false;
+			return true;
+		});
+		document.querySelector("#catalog tbody").innerHTML = filtered.map(it => `
+			<tr data-item="${frappe.utils.escape_html(it.name)}" data-rate="${it.standard_rate || 0}">
+				<td><b>${frappe.utils.escape_html(it.item_name || it.name)}</b><br><small>${frappe.utils.escape_html(it.name)}</small></td>
+				<td>${frappe.utils.escape_html(it.item_group || "")}</td>
+				<td>৳ ${Math.round(Number(it.standard_rate || 0)).toLocaleString("en-IN")}</td>
+				<td><input type="number" min="0" step="1" value="${qtyMap[it.name] || 0}" class="qty form-control" style="width:90px"></td>
+			</tr>`).join("") || `<tr><td colspan="4" class="muted">কোনো আইটেম পাওয়া যায়নি</td></tr>`;
+		document.querySelectorAll("#catalog tbody .qty").forEach(inp => {
+			inp.oninput = () => {
+				const code = inp.closest("tr").dataset.item;
+				qtyMap[code] = Number(inp.value || 0);
+			};
+		});
+	};
+	frappe.call({
+		method: "motoxtra.api.dealer_portal.catalog",
+		args: window.motoDealerArgs(),
+		callback(r) {
+			allItems = r.message || [];
+			drawRows();
+		}
+	});
+	document.getElementById("order-search").oninput = drawRows;
+	document.getElementById("order-group").onchange = drawRows;
+
+	const submitOrder = () => {
+		const items = Object.entries(qtyMap)
+			.filter(([, q]) => Number(q) > 0)
+			.map(([code, qty]) => {
+				const it = allItems.find(x => x.name === code) || {};
+				return { item_code: code, qty: Number(qty), rate: Number(it.standard_rate || 0) };
+			});
+		if (!items.length) { frappe.msgprint("{{ _('কমপক্ষে একটি আইটেমের Qty দিন') }}"); return; }
+		frappe.call({
+			method: "motoxtra.api.dealer_portal.place_order",
+			args: window.motoDealerArgs({
+				items: JSON.stringify(items),
+				delivery_date: document.getElementById("delivery_date").value
+			}),
+			freeze: true,
+			callback(r) {
+				const m = r.message || {};
+				frappe.show_alert({ message: `${m.name} — কোম্পানিতে ড্রাফট অর্ডার পাঠানো হয়েছে`, indicator: "green" });
+				setTimeout(() => { window.location.href = "/dealer/orders"; }, 900);
+			}
+		});
+	};
+	document.getElementById("btn-submit").onclick = submitOrder;
+	document.getElementById("btn-submit-top").onclick = submitOrder;
+});
+</script>
+{% endblock %}

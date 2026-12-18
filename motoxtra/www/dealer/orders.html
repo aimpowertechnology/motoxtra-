@@ -1,0 +1,66 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<div class="moto-dealer">
+	{% include "motoxtra/www/dealer/_portal_nav.html" %}
+	<div class="panel">
+		<div class="panel-head">
+			<h2>🚚 {{ _("আমার কোম্পানি অর্ডার (Sales Orders)") }}</h2>
+			<a class="dp-btn primary" href="/dealer/order">+ {{ _("নতুন কোম্পানি অর্ডার") }}</a>
+		</div>
+		<div class="table-wrap">
+			<table class="moto-table" id="orders-table">
+				<thead>
+					<tr>
+						<th>{{ _("Order") }}</th>
+						<th>{{ _("Date") }}</th>
+						<th>{{ _("অর্ডারকৃত মালামাল (Items)") }}</th>
+						<th>{{ _("Status") }}</th>
+						<th>{{ _("Delivery / স্টক") }}</th>
+						<th>{{ _("Total") }}</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+	</div>
+</div>
+<script>
+frappe.ready(() => {
+	frappe.call({
+		method: "motoxtra.api.dealer_portal.list_orders",
+		args: window.motoDealerArgs(),
+		callback(r) {
+			const money = (n) => "৳ " + Math.round(Number(n || 0)).toLocaleString("en-IN");
+			const rows = r.message || [];
+			document.querySelector("#orders-table tbody").innerHTML = rows.map(o => {
+				const isDraft = Number(o.docstatus || 0) === 0;
+				const badgeCls = isDraft ? "amber" : (o.status === "Completed" ? "green" : "blue");
+				const statusLabel = isDraft ? "Draft (কোম্পানি অনুমোদনের অপেক্ষায়)" : (o.status || "");
+				const itemsHtml = (o.items || []).map(it => {
+					const delv = Number(it.delivered_qty || 0);
+					return `<div style="font-size:12px;line-height:1.45;">
+						<b>${frappe.utils.escape_html(it.item_name || it.item_code)}</b>
+						<span class="muted">(${frappe.utils.escape_html(it.item_code)})</span>
+						× <b>${Number(it.qty || 0)}</b>
+						${delv > 0 ? `<span class="muted">· ডেলিভারি: ${delv}</span>` : ""}
+						— ${money(it.amount)}
+					</div>`;
+				}).join("") || `<span class="muted">—</span>`;
+				const dnNote = (o.delivery_notes || []).length
+					? `<br><small class="${o.stock_received ? 'text-success' : 'muted'}">${o.stock_received ? '✓ স্টকে জমা হয়েছে' : 'ডেলিভারি'}: ${frappe.utils.escape_html(o.delivery_notes.join(", "))}</small>`
+					: "";
+				return `
+				<tr>
+					<td><b>${frappe.utils.escape_html(o.name)}</b></td>
+					<td>${frappe.utils.escape_html(o.transaction_date || "")}</td>
+					<td>${itemsHtml}</td>
+					<td><span class="dp-badge ${badgeCls}">${frappe.utils.escape_html(statusLabel)}</span></td>
+					<td>${frappe.utils.escape_html(o.delivery_status || "")}${dnNote}</td>
+					<td><b>${money(o.grand_total)}</b></td>
+				</tr>`;
+			}).join("") || `<tr><td colspan="6" class="muted">{{ _("কোনো অর্ডার নেই") }}</td></tr>`;
+		}
+	});
+});
+</script>
+{% endblock %}

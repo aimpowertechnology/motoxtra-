@@ -1,0 +1,44 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<div class="moto-dealer">
+	{% include "motoxtra/www/dealer/_portal_nav.html" %}
+	<div class="panel">
+		<div class="panel-head">
+			<h2>🏍 {{ _("খুচরা বাইক বিক্রয় / নিবন্ধন লগ") }}</h2>
+			<a class="dp-btn primary" href="/dealer/sell">+ {{ _("নতুন বিক্রি (POS)") }}</a>
+		</div>
+		<div class="table-wrap">
+			<table class="moto-table" id="sales-table">
+				<thead>
+					<tr>
+						<th>{{ _("তারিখ") }}</th>
+						<th>{{ _("কাস্টমার") }}</th>
+						<th>{{ _("মোবাইল") }}</th>
+						<th>{{ _("Chassis No") }}</th>
+						<th>{{ _("মডেল") }}</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+	</div>
+</div>
+<script>
+frappe.ready(() => {
+	frappe.call({
+		method: "motoxtra.api.dealer_portal.list_retail_sales",
+		args: window.motoDealerArgs({ limit: 50 }),
+		callback(r) {
+			document.querySelector("#sales-table tbody").innerHTML = (r.message || []).map(x => `
+				<tr>
+					<td>${frappe.utils.escape_html(x.registration_date || "")}</td>
+					<td><b>${frappe.utils.escape_html(x.end_customer || "")}</b></td>
+					<td>${frappe.utils.escape_html(x.mobile || "")}</td>
+					<td>${frappe.utils.escape_html(x.chassis_no || "")}</td>
+					<td>${frappe.utils.escape_html(x.item_code || "")}</td>
+				</tr>`).join("") || `<tr><td colspan="5" class="muted">কোনো বাইক নিবন্ধন নেই</td></tr>`;
+		}
+	});
+});
+</script>
+{% endblock %}

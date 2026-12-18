@@ -1,0 +1,103 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<div class="moto-dealer">
+	{% include "motoxtra/www/dealer/_portal_nav.html" %}
+
+	<div class="panel">
+		<div class="panel-head">
+			<div>
+				<h2>📦 {{ _("ডিলার ইনভেন্টরি (শুধুমাত্র এই পয়েন্টের স্টোর)") }}</h2>
+				<div class="muted" style="font-size:12px;">Warehouse: <b>{{ warehouse or _("Not Linked") }}</b></div>
+			</div>
+			<div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+				<div class="dp-seg-tabs">
+					<button type="button" class="dp-seg-btn active" data-inv-tab="parts">🔧 {{ _("পার্টস ও লোকাল প্রোডাক্ট") }}</button>
+					<button type="button" class="dp-seg-btn" data-inv-tab="bikes">🏍 {{ _("মোটরসাইকেল (Chassis)") }}</button>
+				</div>
+				<input id="inv-q" class="form-control" style="width:210px; height:34px;" placeholder="{{ _('নাম, কোড বা Chassis খুঁজুন...') }}">
+			</div>
+		</div>
+
+		<div id="tab-parts" class="table-wrap">
+			<table class="moto-table" id="parts-inv-tbl">
+				<thead>
+					<tr>
+						<th>{{ _("কোড / OEM No") }}</th>
+						<th>{{ _("প্রোডাক্টের নাম") }}</th>
+						<th>{{ _("গ্রুপ") }}</th>
+						<th>{{ _("স্টক Qty") }}</th>
+						<th>{{ _("ক্রয় রেট") }}</th>
+						<th>{{ _("বিক্রয় মূল্য") }}</th>
+						<th>{{ _("মোট স্টক ভ্যালু") }}</th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+
+		<div id="tab-bikes" class="table-wrap" style="display:none;">
+			<table class="moto-table" id="bikes-inv-tbl">
+				<thead>
+					<tr>
+						<th>{{ _("Chassis No") }}</th>
+						<th>{{ _("মডেল / Item") }}</th>
+						<th>{{ _("Status") }}</th>
+						<th>{{ _("Warehouse") }}</th>
+						<th></th>
+					</tr>
+				</thead>
+				<tbody></tbody>
+			</table>
+		</div>
+	</div>
+</div>
+
+<script>
+frappe.ready(() => {
+	const money = (n) => "৳ " + Math.round(Number(n || 0)).toLocaleString("en-IN");
+	let curTab = "parts";
+
+	document.querySelectorAll("[data-inv-tab]").forEach(btn => {
+		btn.onclick = () => {
+			curTab = btn.dataset.invTab;
+			document.querySelectorAll("[data-inv-tab]").forEach(b => b.classList.remove("active"));
+			btn.classList.add("active");
+			document.getElementById("tab-parts").style.display = curTab === "parts" ? "block" : "none";
+			document.getElementById("tab-bikes").style.display = curTab === "bikes" ? "block" : "none";
+		};
+	});
+
+	const loadInv = () => {
+		frappe.call({
+			method: "motoxtra.api.dealer_portal.list_parts_and_local_inventory",
+			args: window.motoDealerArgs({ q: document.getElementById("inv-q").value }),
+			callback(r) {
+				const d = r.message || {};
+				document.querySelector("#parts-inv-tbl tbody").innerHTML = (d.parts || []).map(p => `
+					<tr>
+						<td><b>${frappe.utils.escape_html(p.item_code)}</b>${p.oem_part_no ? `<br><small style="color:#64748b">OEM: ${frappe.utils.escape_html(p.oem_part_no)}</small>` : ""}</td>
+						<td><b>${frappe.utils.escape_html(p.item_name || p.item_code)}</b></td>
+						<td><span class="dp-badge slate">${frappe.utils.escape_html(p.item_group || "")}</span></td>
+						<td><span class="dp-badge ${Number(p.actual_qty || 0) > 0 ? "green" : "red"}">${p.actual_qty || 0} ${frappe.utils.escape_html(p.stock_uom || "")}</span></td>
+						<td>${money(p.cost_rate)}</td>
+						<td>${money(p.selling_rate)}</td>
+						<td><b>${money(p.stock_value)}</b></td>
+					</tr>`).join("") || `<tr><td colspan="7" class="muted">এই ডিলার পয়েন্টের ওয়্যারহাউজে কোনো পার্টস নেই। 'লোকাল পারচেজ' থেকে যোগ করুন।</td></tr>`;
+
+				document.querySelector("#bikes-inv-tbl tbody").innerHTML = (d.bikes || []).map(b => `
+					<tr>
+						<td><b>${frappe.utils.escape_html(b.name)}</b></td>
+						<td>${frappe.utils.escape_html(b.item_code || "")}</td>
+						<td><span class="dp-badge blue">${frappe.utils.escape_html(b.status || "Active")}</span></td>
+						<td>${frappe.utils.escape_html(b.warehouse || "-")}</td>
+						<td><a class="dp-btn sm" href="/dealer/sell${window.MOTO_DP.is_admin && window.MOTO_DP.dealer_point ? "?dealer_point=" + encodeURIComponent(window.MOTO_DP.dealer_point) : ""}">বিক্রি করুন</a></td>
+					</tr>`).join("") || `<tr><td colspan="5" class="muted">হাতে কোনো বাইক স্টক নেই</td></tr>`;
+			}
+		});
+	};
+
+	document.getElementById("inv-q").addEventListener("input", () => setTimeout(loadInv, 200));
+	loadInv();
+});
+</script>
+{% endblock %}

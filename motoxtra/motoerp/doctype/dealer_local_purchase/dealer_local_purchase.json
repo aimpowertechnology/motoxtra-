@@ -1,0 +1,174 @@
+{
+ "actions": [],
+ "autoname": "format:DLP-{YYYY}-{#####}",
+ "creation": "2026-12-16 15:05:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "dealer_point",
+  "dealer_customer",
+  "warehouse",
+  "purchase_date",
+  "column_break_dlp",
+  "local_supplier_name",
+  "supplier_mobile",
+  "supplier_invoice_no",
+  "payment_mode",
+  "section_items",
+  "items",
+  "section_totals",
+  "grand_total",
+  "paid_amount",
+  "due_amount",
+  "column_break_pay",
+  "payment_status",
+  "stock_entry",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "dealer_point",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Dealer Point",
+   "options": "Service Dealer Point",
+   "reqd": 1
+  },
+  {
+   "fieldname": "dealer_customer",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Dealer (Company Customer)",
+   "options": "Customer"
+  },
+  {
+   "fieldname": "warehouse",
+   "fieldtype": "Link",
+   "label": "Dealer Parts Warehouse",
+   "options": "Warehouse",
+   "reqd": 1
+  },
+  {
+   "default": "Today",
+   "fieldname": "purchase_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Purchase Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_dlp",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "local_supplier_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Local Supplier / Vendor Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "supplier_mobile",
+   "fieldtype": "Data",
+   "label": "Supplier Phone"
+  },
+  {
+   "fieldname": "supplier_invoice_no",
+   "fieldtype": "Data",
+   "label": "Vendor Bill / Memo No"
+  },
+  {
+   "default": "Cash",
+   "fieldname": "payment_mode",
+   "fieldtype": "Select",
+   "label": "Payment Method",
+   "options": "Cash\nBank Transfer\nbKash / Nagad\nCredit"
+  },
+  {
+   "fieldname": "section_items",
+   "fieldtype": "Section Break",
+   "label": "Purchased Parts & Local Products"
+  },
+  {
+   "fieldname": "items",
+   "fieldtype": "Table",
+   "label": "Items",
+   "options": "Dealer Local Purchase Item",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_totals",
+   "fieldtype": "Section Break",
+   "label": "Totals & Payment"
+  },
+  {
+   "fieldname": "grand_total",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Grand Total",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "paid_amount",
+   "fieldtype": "Currency",
+   "label": "Paid Amount"
+  },
+  {
+   "fieldname": "due_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Due Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_pay",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Unpaid",
+   "fieldname": "payment_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Payment Status",
+   "options": "Paid\nPartly Paid\nUnpaid",
+   "read_only": 1
+  },
+  {
+   "fieldname": "stock_entry",
+   "fieldtype": "Link",
+   "label": "Stock Entry (Receipt)",
+   "options": "Stock Entry",
+   "read_only": 1
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-16 15:05:00.000000",
+ "modified_by": "Administrator",
+ "module": "MotoERP",
+ "name": "Dealer Local Purchase",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC"
+}

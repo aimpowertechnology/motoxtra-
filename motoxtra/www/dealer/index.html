@@ -1,0 +1,202 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<div class="moto-dealer">
+	{% include "motoxtra/www/dealer/_portal_nav.html" %}
+
+	<section class="dp-kpi-grid">
+		<div class="dp-kpi">
+			<div class="dp-kpi-lbl">{{ _("মোট খুচরা বিক্রি") }}</div>
+			<div class="dp-kpi-val" id="kpi-retail-sales">…</div>
+			<div class="dp-kpi-sub" id="kpi-retail-count">—</div>
+		</div>
+		<div class="dp-kpi rose">
+			<div class="dp-kpi-lbl">{{ _("কাস্টমার বাকি (Due)") }}</div>
+			<div class="dp-kpi-val" id="kpi-customer-due">…</div>
+			<div class="dp-kpi-sub" id="kpi-customers-cnt">—</div>
+		</div>
+		<div class="dp-kpi blue">
+			<div class="dp-kpi-lbl">{{ _("পার্টস ও লোকাল স্টক") }}</div>
+			<div class="dp-kpi-val" id="kpi-parts-val">…</div>
+			<div class="dp-kpi-sub" id="kpi-parts-skus">—</div>
+		</div>
+		<div class="dp-kpi amber">
+			<div class="dp-kpi-lbl">{{ _("লোকাল পারচেজ") }}</div>
+			<div class="dp-kpi-val" id="kpi-local-purch">…</div>
+			<div class="dp-kpi-sub" id="kpi-local-due">—</div>
+		</div>
+		<div class="dp-kpi violet">
+			<div class="dp-kpi-lbl">{{ _("বাইক স্টক ও সার্ভিস") }}</div>
+			<div class="dp-kpi-val" id="kpi-bikes-stock">…</div>
+			<div class="dp-kpi-sub" id="kpi-service-cnt">—</div>
+		</div>
+		<div class="dp-kpi teal">
+			<div class="dp-kpi-lbl">{{ _("কোম্পানি বকেয়া") }}</div>
+			<div class="dp-kpi-val" id="kpi-company-due">…</div>
+			<div class="dp-kpi-sub" id="kpi-credit-sub">—</div>
+		</div>
+	</section>
+
+	<section class="dp-grid-asym">
+		<div class="panel">
+			<div class="panel-head">
+				<h2>🛒 {{ _("সাম্প্রতিক কাস্টমার বিক্রি") }}</h2>
+				<a href="/dealer/sell">{{ _("নতুন বিক্রি / সব →") }}</a>
+			</div>
+			<div class="table-wrap">
+				<table class="moto-table" id="tbl-retail">
+					<thead>
+						<tr>
+							<th>{{ _("তারিখ") }}</th>
+							<th>{{ _("কাস্টমার") }}</th>
+							<th>{{ _("মোট") }}</th>
+							<th>{{ _("বাকি") }}</th>
+							<th>{{ _("অবস্থা") }}</th>
+						</tr>
+					</thead>
+					<tbody></tbody>
+				</table>
+			</div>
+		</div>
+
+		<div class="panel">
+			<div class="panel-head">
+				<h2>📦 {{ _("আমার পার্টস ও লোকাল স্টক") }}</h2>
+				<a href="/dealer/inventory">{{ _("সম্পূর্ণ ইনভেন্টরি →") }}</a>
+			</div>
+			<div class="table-wrap">
+				<table class="moto-table" id="tbl-parts">
+					<thead>
+						<tr>
+							<th>{{ _("আইটেম") }}</th>
+							<th>{{ _("ক্যাটাগরি") }}</th>
+							<th>{{ _("স্টক Qty") }}</th>
+							<th>{{ _("মূল্য") }}</th>
+						</tr>
+					</thead>
+					<tbody></tbody>
+				</table>
+			</div>
+		</div>
+	</section>
+
+	<section class="dp-grid-2">
+		<div class="panel">
+			<div class="panel-head">
+				<h2>🛍 {{ _("সাম্প্রতিক লোকাল পারচেজ") }}</h2>
+				<a href="/dealer/purchases">{{ _("+ লোকাল পারচেজ →") }}</a>
+			</div>
+			<div class="table-wrap">
+				<table class="moto-table" id="tbl-lp">
+					<thead>
+						<tr>
+							<th>{{ _("তারিখ") }}</th>
+							<th>{{ _("সাপ্লায়ার") }}</th>
+							<th>{{ _("বিল") }}</th>
+							<th>{{ _("অবস্থা") }}</th>
+						</tr>
+					</thead>
+					<tbody></tbody>
+				</table>
+			</div>
+		</div>
+
+		<div class="panel">
+			<div class="panel-head">
+				<h2>🔧 {{ _("সার্ভিস জব কার্ড (এই ডিলার পয়েন্ট)") }}</h2>
+				<a href="/dealer/services">{{ _("+ নতুন সার্ভিস →") }}</a>
+			</div>
+			<div class="table-wrap">
+				<table class="moto-table" id="tbl-srv">
+					<thead>
+						<tr>
+							<th>{{ _("তারিখ") }}</th>
+							<th>{{ _("মডেল / Chassis") }}</th>
+							<th>{{ _("ক্রেতা / রাইডার") }}</th>
+							<th>{{ _("অবস্থা") }}</th>
+						</tr>
+					</thead>
+					<tbody></tbody>
+				</table>
+			</div>
+		</div>
+	</section>
+</div>
+
+<script>
+frappe.ready(() => {
+	const money = (n) => "৳ " + Math.round(Number(n || 0)).toLocaleString("en-IN");
+	const statusBadge = (s) => {
+		const cls = s === "Paid" || s === "Delivered" ? "green" : (s === "Partly Paid" || s === "In Progress" ? "amber" : "red");
+		return `<span class="dp-badge ${cls}">${frappe.utils.escape_html(s || "-")}</span>`;
+	};
+
+	frappe.call({
+		method: "motoxtra.api.dealer_portal.get_dashboard",
+		args: window.motoDealerArgs(),
+		callback(r) {
+			const d = r.message || {};
+			const rs = d.retail_sales || {};
+			const lp = d.local_purchase || {};
+			const inv = d.inventory || {};
+			const srv = d.service || {};
+			const pur = d.purchase || {};
+
+			document.getElementById("kpi-retail-sales").textContent = money(rs.total);
+			document.getElementById("kpi-retail-count").textContent = `${rs.count || 0} টি বিল · আদায় ${money(rs.paid)}`;
+
+			document.getElementById("kpi-customer-due").textContent = money(rs.due);
+			document.getElementById("kpi-customers-cnt").textContent = `${d.customers_count || 0} জন নিজস্ব কাস্টমার`;
+
+			document.getElementById("kpi-parts-val").textContent = money(inv.parts_value);
+			document.getElementById("kpi-parts-skus").textContent = `${inv.parts_skus || 0} আইটেম · ${Math.round(inv.parts_qty || 0)} Qty`;
+
+			document.getElementById("kpi-local-purch").textContent = money(lp.total);
+			document.getElementById("kpi-local-due").textContent = `${lp.count || 0} বিল · বাকি ${money(lp.due)}`;
+
+			document.getElementById("kpi-bikes-stock").textContent = `${inv.units_on_hand || 0} বাইক`;
+			document.getElementById("kpi-service-cnt").textContent = `${srv.total || 0} সার্ভিস (${srv.open || 0} চলমান)`;
+
+			document.getElementById("kpi-company-due").textContent = money(pur.balance_due);
+			document.getElementById("kpi-credit-sub").textContent = `লিমিট ${money(d.credit_limit)} · ${pur.open_orders || 0} ওপেন অর্ডার`;
+
+			const tbR = document.querySelector("#tbl-retail tbody");
+			tbR.innerHTML = (rs.recent || []).map(x => `
+				<tr>
+					<td>${frappe.utils.escape_html(x.sale_date || "")}</td>
+					<td><b>${frappe.utils.escape_html(x.customer_name || "")}</b><br><small style="color:#64748b">${frappe.utils.escape_html(x.customer_mobile || "")}</small></td>
+					<td>${money(x.grand_total)}</td>
+					<td>${money(x.due_amount)}</td>
+					<td>${statusBadge(x.payment_status)}</td>
+				</tr>`).join("") || `<tr><td colspan="5" class="muted">এখনো কোনো বিক্রি এন্ট্রি হয়নি</td></tr>`;
+
+			const tbP = document.querySelector("#tbl-parts tbody");
+			tbP.innerHTML = (inv.low_stock_parts || []).map(x => `
+				<tr>
+					<td><b>${frappe.utils.escape_html(x.item_name || x.item_code)}</b></td>
+					<td><span class="dp-badge slate">${frappe.utils.escape_html(x.item_group || "")}</span></td>
+					<td><span class="dp-badge ${Number(x.actual_qty || 0) > 0 ? "green" : "red"}">${x.actual_qty || 0}</span></td>
+					<td>${money(x.valuation_rate)}</td>
+				</tr>`).join("") || `<tr><td colspan="4" class="muted">ওয়্যারহাউজে এখনো কোনো পার্টস নেই</td></tr>`;
+
+			const tbLP = document.querySelector("#tbl-lp tbody");
+			tbLP.innerHTML = (lp.recent || []).map(x => `
+				<tr>
+					<td>${frappe.utils.escape_html(x.purchase_date || "")}</td>
+					<td><b>${frappe.utils.escape_html(x.local_supplier_name || "")}</b></td>
+					<td>${money(x.grand_total)}</td>
+					<td>${statusBadge(x.payment_status)}</td>
+				</tr>`).join("") || `<tr><td colspan="4" class="muted">কোনো লোকাল পারচেজ নেই</td></tr>`;
+
+			const tbS = document.querySelector("#tbl-srv tbody");
+			tbS.innerHTML = (srv.recent || []).map(x => `
+				<tr>
+					<td>${frappe.utils.escape_html(x.posting_date || "")}</td>
+					<td><b>${frappe.utils.escape_html(x.vehicle_model || "")}</b><br><small style="color:#64748b">${frappe.utils.escape_html(x.chassis_no || "")}</small></td>
+					<td>${frappe.utils.escape_html(x.current_owner_name || "")}</td>
+					<td>${statusBadge(x.status)}</td>
+				</tr>`).join("") || `<tr><td colspan="4" class="muted">এই ডিলার পয়েন্টে এখনো সার্ভিস নেই</td></tr>`;
+		}
+	});
+});
+</script>
+{% endblock %}

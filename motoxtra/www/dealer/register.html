@@ -1,0 +1,65 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<div class="moto-dealer">
+	{% include "motoxtra/www/dealer/_portal_nav.html" %}
+	<div class="panel" style="max-width:640px;">
+		<div class="panel-head">
+			<h2>{{ _("বাইক এন্ড কাস্টমার নিবন্ধন") }}</h2>
+			<a class="dp-btn" href="/dealer/sell">🛒 POS বিক্রি পাতা →</a>
+		</div>
+		<div class="form-row">
+			<label>{{ _("কাস্টমার নাম") }} *</label>
+			<input id="cust_name" class="form-control" placeholder="Md. Arif Hossain">
+		</div>
+		<div class="form-row">
+			<label>{{ _("মোবাইল") }}</label>
+			<input id="mobile" class="form-control" placeholder="017XXXXXXXX">
+		</div>
+		<div class="form-row">
+			<label>{{ _("Chassis No") }} *</label>
+			<input id="chassis" class="form-control" placeholder="MC125-K7-…">
+			<button type="button" class="dp-btn sm" id="btn-search" style="margin-top:8px">{{ _("আমার স্টক থেকে খুঁজুন") }}</button>
+			<ul id="chassis-hits" class="hits"></ul>
+		</div>
+		<button class="dp-btn primary" id="btn-reg">{{ _("নিবন্ধন করুন") }}</button>
+		<p class="muted" id="reg-msg" style="margin-top:8px;"></p>
+	</div>
+</div>
+<script>
+frappe.ready(() => {
+	document.getElementById("btn-search").onclick = () => {
+		const q = document.getElementById("chassis").value;
+		frappe.call({
+			method: "motoxtra.api.dealer_portal.search_chassis",
+			args: window.motoDealerArgs({ q }),
+			callback(r) {
+				const ul = document.getElementById("chassis-hits");
+				ul.innerHTML = (r.message || []).map(x =>
+					`<li data-sn="${frappe.utils.escape_html(x.name)}"><b>${frappe.utils.escape_html(x.name)}</b> — ${frappe.utils.escape_html(x.item_code || "")}</li>`
+				).join("") || "<li>{{ _('আপনার স্টকে কিছু পাওয়া যায়নি') }}</li>";
+				ul.querySelectorAll("li[data-sn]").forEach(li => {
+					li.onclick = () => { document.getElementById("chassis").value = li.dataset.sn; };
+				});
+			}
+		});
+	};
+
+	document.getElementById("btn-reg").onclick = () => {
+		frappe.call({
+			method: "motoxtra.api.dealer_portal.register_end_customer",
+			args: window.motoDealerArgs({
+				customer_name: document.getElementById("cust_name").value,
+				chassis_no: document.getElementById("chassis").value,
+				mobile: document.getElementById("mobile").value
+			}),
+			freeze: true,
+			callback(r) {
+				const m = r.message || {};
+				document.getElementById("reg-msg").textContent = `${m.message || "OK"} — ${m.end_customer} / ${m.chassis_no}`;
+				frappe.show_alert({ message: "{{ _('নিবন্ধন সম্পন্ন') }}", indicator: "green" });
+			}
+		});
+	};
+});
+</script>
+{% endblock %}

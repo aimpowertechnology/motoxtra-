@@ -1,0 +1,286 @@
+{% extends "templates/web.html" %}
+{% block page_content %}
+<div class="moto-dealer">
+	{% include "motoxtra/www/dealer/_portal_nav.html" %}
+
+	<div class="dp-grid-asym">
+		<div class="panel">
+			<div class="panel-head">
+				<h2>🛍 {{ _("পার্টস ও লোকাল প্রোডাক্ট পারচেজ এন্ট্রি") }}</h2>
+				<button type="button" class="dp-btn sm" id="btn-new-sku">+ {{ _("নতুন লোকাল আইটেম") }}</button>
+			</div>
+
+			<div class="dp-form-grid">
+				<div class="form-row">
+					<label>{{ _("লোকাল সাপ্লায়ার / দোকানের নাম") }} *</label>
+					<input id="lp-sup" class="form-control" placeholder="যেমন: Dhaka Parts Traders">
+				</div>
+				<div class="form-row">
+					<label>{{ _("তারিখ") }}</label>
+					<input id="lp-date" type="date" class="form-control">
+				</div>
+				<div class="form-row">
+					<label>{{ _("সাপ্লায়ার ফোন") }}</label>
+					<input id="lp-phone" class="form-control" placeholder="017XXXXXXXX">
+				</div>
+				<div class="form-row">
+					<label>{{ _("বিল / মেমো নং") }}</label>
+					<input id="lp-inv" class="form-control" placeholder="INV-102">
+				</div>
+			</div>
+
+			<div style="border-top:1px solid #e2e8f0; padding-top:10px; margin-top:6px;">
+				<div class="dp-form-grid">
+					<div class="form-row">
+						<label>{{ _("পার্টস / লোকাল প্রোডাক্ট বাছাই করুন") }}</label>
+						<select id="lp-item" class="form-control"></select>
+					</div>
+					<div class="form-row">
+						<label>{{ _("Qty") }}</label>
+						<input id="lp-qty" type="number" class="form-control" value="1" min="1">
+					</div>
+					<div class="form-row">
+						<label>{{ _("ক্রয় দর (Unit Cost ৳)") }}</label>
+						<input id="lp-rate" type="number" class="form-control" value="0" min="0">
+					</div>
+				</div>
+				<button type="button" class="dp-btn" id="btn-lp-add">+ {{ _("লিস্টে যোগ করুন") }}</button>
+			</div>
+
+			<div class="table-wrap" style="margin-top:10px;">
+				<table class="moto-table" id="lp-cart">
+					<thead>
+						<tr>
+							<th>{{ _("প্রোডাক্ট") }}</th>
+							<th>{{ _("Qty") }}</th>
+							<th>{{ _("দর") }}</th>
+							<th>{{ _("মোট") }}</th>
+							<th></th>
+						</tr>
+					</thead>
+					<tbody></tbody>
+				</table>
+			</div>
+
+			<div class="dp-form-grid" style="margin-top:12px; background:#fffbeb; padding:12px; border-radius:10px; border:1px solid #fde68a;">
+				<div class="form-row" style="margin:0;">
+					<label>{{ _("পরিশোধ (Paid ৳)") }}</label>
+					<input id="lp-paid" type="number" class="form-control" value="0" min="0">
+				</div>
+				<div class="form-row" style="margin:0;">
+					<label>{{ _("মাধ্যম") }}</label>
+					<select id="lp-mode" class="form-control">
+						<option>Cash</option>
+						<option>Bank Transfer</option>
+						<option>bKash / Nagad</option>
+						<option>Credit</option>
+					</select>
+				</div>
+				<div style="display:flex; flex-direction:column; justify-content:center; text-align:right;">
+					<div style="font-size:12px; font-weight:700;">মোট ক্রয়: <b id="lp-total-lbl">৳ 0</b></div>
+					<div style="font-size:12px; color:#dc2626; font-weight:800;">সাপ্লায়ার বাকি: <span id="lp-due-lbl">৳ 0</span></div>
+				</div>
+			</div>
+
+			<button type="button" class="dp-btn primary" id="btn-submit-lp" style="margin-top:12px; width:100%; justify-content:center; padding:10px;">
+				✅ {{ _("পারচেজ সেভ করুন ও আমার স্টকে যোগ করুন") }}
+			</button>
+		</div>
+
+		<div class="panel">
+			<div class="panel-head">
+				<h2>📋 {{ _("লোকাল পারচেজ খাতা (শুধুমাত্র এই ডিলার পয়েন্ট)") }}</h2>
+			</div>
+			<div class="table-wrap">
+				<table class="moto-table" id="lp-hist">
+					<thead>
+						<tr>
+							<th>{{ _("নং / তারিখ") }}</th>
+							<th>{{ _("সাপ্লায়ার") }}</th>
+							<th>{{ _("আইটেম") }}</th>
+							<th>{{ _("বিল / বাকি") }}</th>
+							<th></th>
+						</tr>
+					</thead>
+					<tbody></tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+
+	<div id="sku-modal" class="dp-modal-bg" style="display:none;">
+		<div class="dp-modal-card">
+			<div class="panel-head">
+				<h3>+ {{ _("নতুন লোকাল প্রোডাক্ট / পার্টস তৈরি") }}</h3>
+				<button type="button" class="dp-btn sm" id="btn-close-sku">✕</button>
+			</div>
+			<div class="form-row">
+				<label>{{ _("প্রোডাক্টের নাম") }} *</label>
+				<input id="sku-name" class="form-control" placeholder="যেমন: Bike Polish Spray 250ml">
+			</div>
+			<div class="dp-form-grid">
+				<div class="form-row">
+					<label>{{ _("ক্যাটাগরি / গ্রুপ") }}</label>
+					<select id="sku-grp" class="form-control">
+						<option>Spare Parts</option>
+						<option>Consumables</option>
+						<option>Helmets</option>
+					</select>
+				</div>
+				<div class="form-row">
+					<label>{{ _("ক্রয় রেট (৳)") }}</label>
+					<input id="sku-cost" type="number" class="form-control" value="250">
+				</div>
+				<div class="form-row">
+					<label>{{ _("বিক্রয় রেট (৳)") }}</label>
+					<input id="sku-rate" type="number" class="form-control" value="350">
+				</div>
+			</div>
+			<div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+				<button type="button" class="dp-btn primary" id="btn-save-sku">💾 {{ _("আইটেম তৈরি করুন") }}</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<script>
+frappe.ready(() => {
+	const money = (n) => "৳ " + Math.round(Number(n || 0)).toLocaleString("en-IN");
+	document.getElementById("lp-date").value = frappe.datetime.get_today();
+	let items = [];
+
+	const updateTotals = () => {
+		const total = items.reduce((a, r) => a + Number(r.qty) * Number(r.rate), 0);
+		const paidInp = document.getElementById("lp-paid");
+		if (!paidInp.dataset.touched) paidInp.value = total;
+		const paid = Math.min(total, Math.max(0, Number(paidInp.value || 0)));
+		document.getElementById("lp-total-lbl").textContent = money(total);
+		document.getElementById("lp-due-lbl").textContent = money(total - paid);
+	};
+	document.getElementById("lp-paid").addEventListener("input", function() { this.dataset.touched = "1"; updateTotals(); });
+
+	const drawCart = () => {
+		document.querySelector("#lp-cart tbody").innerHTML = items.map((r, i) => `
+			<tr>
+				<td><b>${frappe.utils.escape_html(r.label)}</b></td>
+				<td>${r.qty}</td>
+				<td>${money(r.rate)}</td>
+				<td><b>${money(r.qty * r.rate)}</b></td>
+				<td><button type="button" class="dp-btn sm" onclick="window._delLP(${i})">✕</button></td>
+			</tr>`).join("") || `<tr><td colspan="5" class="muted">কোনো প্রোডাক্ট যোগ করা হয়নি</td></tr>`;
+		updateTotals();
+	};
+	window._delLP = (i) => { items.splice(i, 1); drawCart(); };
+
+	const loadCatalog = () => {
+		frappe.call({
+			method: "motoxtra.api.dealer_portal.catalog",
+			args: window.motoDealerArgs(),
+			callback(r) {
+				const list = (r.message || []).filter(i => !i.has_serial_no);
+				document.getElementById("lp-item").innerHTML = `<option value="">-- প্রোডাক্ট বাছাই করুন --</option>` + list.map(i =>
+					`<option value="${frappe.utils.escape_html(i.name)}" data-cost="${i.valuation_rate || i.standard_rate || 0}" data-name="${frappe.utils.escape_html(i.item_name)}">${frappe.utils.escape_html(i.item_name)} [${frappe.utils.escape_html(i.item_group)}] (স্টক: ${i.dealer_stock_qty || 0})</option>`
+				).join("");
+			}
+		});
+	};
+
+	document.getElementById("lp-item").onchange = function() {
+		const opt = this.selectedOptions[0];
+		if (opt && opt.dataset.cost) document.getElementById("lp-rate").value = opt.dataset.cost;
+	};
+
+	document.getElementById("btn-lp-add").onclick = () => {
+		const sel = document.getElementById("lp-item");
+		if (!sel.value) { frappe.msgprint("একটি প্রোডাক্ট বাছাই করুন"); return; }
+		const qty = Number(document.getElementById("lp-qty").value || 1);
+		const rate = Number(document.getElementById("lp-rate").value || 0);
+		items.push({ item_code: sel.value, label: sel.selectedOptions[0].dataset.name || sel.value, qty, rate });
+		sel.value = "";
+		drawCart();
+	};
+
+	const loadHist = () => {
+		frappe.call({
+			method: "motoxtra.api.dealer_portal.list_local_purchases",
+			args: window.motoDealerArgs({ limit: 40 }),
+			callback(r) {
+				document.querySelector("#lp-hist tbody").innerHTML = (r.message || []).map(p => `
+					<tr>
+						<td><b>${frappe.utils.escape_html(p.name)}</b><br><small>${frappe.utils.escape_html(p.purchase_date)}</small></td>
+						<td><b>${frappe.utils.escape_html(p.local_supplier_name)}</b><br><small>${frappe.utils.escape_html(p.supplier_invoice_no || "")}</small></td>
+						<td>${(p.items || []).map(i => `${frappe.utils.escape_html(i.item_name)} ×${i.qty}`).join("<br>")}</td>
+						<td><b>${money(p.grand_total)}</b><br>${Number(p.due_amount) > 0 ? `<span class="dp-badge red">বাকি ${money(p.due_amount)}</span>` : `<span class="dp-badge green">Paid</span>`}</td>
+						<td>${Number(p.due_amount) > 0 ? `<button class="dp-btn sm" onclick="window._payLP('${frappe.utils.escape_html(p.name)}', ${p.due_amount})">পরিশোধ</button>` : ""}</td>
+					</tr>`).join("") || `<tr><td colspan="5" class="muted">কোনো লোকাল পারচেজ এন্ট্রি নেই</td></tr>`;
+			}
+		});
+	};
+
+	window._payLP = (name, maxDue) => {
+		frappe.prompt([{ fieldname: "amt", label: `বাকি পরিশোধ (${money(maxDue)})`, fieldtype: "Currency", default: maxDue, reqd: 1 }], (vals) => {
+			frappe.call({
+				method: "motoxtra.api.dealer_portal.pay_local_purchase_due",
+				args: window.motoDealerArgs({ purchase_name: name, amount: vals.amt }),
+				callback() {
+					frappe.show_alert({ message: "পেমেন্ট আপডেট হয়েছে", indicator: "green" });
+					loadHist();
+				}
+			});
+		});
+	};
+
+	document.getElementById("btn-submit-lp").onclick = () => {
+		frappe.call({
+			method: "motoxtra.api.dealer_portal.create_local_purchase",
+			args: window.motoDealerArgs({
+				local_supplier_name: document.getElementById("lp-sup").value,
+				purchase_date: document.getElementById("lp-date").value,
+				supplier_mobile: document.getElementById("lp-phone").value,
+				supplier_invoice_no: document.getElementById("lp-inv").value,
+				payment_mode: document.getElementById("lp-mode").value,
+				paid_amount: document.getElementById("lp-paid").value,
+				items: JSON.stringify(items),
+			}),
+			freeze: true,
+			callback(r) {
+				if (r.message && r.message.name) {
+					items = [];
+					delete document.getElementById("lp-paid").dataset.touched;
+					drawCart();
+					frappe.show_alert({ message: `স্টক ও পারচেজ সেভ হয়েছে: ${r.message.name}`, indicator: "green" });
+					loadCatalog();
+					loadHist();
+				}
+			}
+		});
+	};
+
+	document.getElementById("btn-new-sku").onclick = () => { document.getElementById("sku-modal").style.display = "flex"; };
+	document.getElementById("btn-close-sku").onclick = () => { document.getElementById("sku-modal").style.display = "none"; };
+	document.getElementById("btn-save-sku").onclick = () => {
+		frappe.call({
+			method: "motoxtra.api.dealer_portal.create_local_product_item",
+			args: window.motoDealerArgs({
+				item_name: document.getElementById("sku-name").value,
+				item_group: document.getElementById("sku-grp").value,
+				valuation_rate: document.getElementById("sku-cost").value,
+				standard_rate: document.getElementById("sku-rate").value,
+			}),
+			callback(r) {
+				if (r.message && r.message.name) {
+					document.getElementById("sku-modal").style.display = "none";
+					document.getElementById("sku-name").value = "";
+					frappe.show_alert({ message: `নতুন প্রোডাক্ট যোগ হয়েছে: ${r.message.item_name}`, indicator: "green" });
+					loadCatalog();
+				}
+			}
+		});
+	};
+
+	drawCart();
+	loadCatalog();
+	loadHist();
+});
+</script>
+{% endblock %}
